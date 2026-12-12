@@ -1,0 +1,19 @@
+# Roblox Studio temp/lock files
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxl.bak
+*.rbxlx.bak
+
+# Local tool state (not project source)
+.freebuff/
+.superpowers/
+.codememory/codememory/.viewer/docs/
+.codememory/codememory/.viewer/port.txt
+.codememory/codememory/.viewer/site/
+
+# OS / editor junk
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+*.tmp
