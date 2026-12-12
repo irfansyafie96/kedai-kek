@@ -104,6 +104,7 @@ local resultPanel = ui('Frame', {
   BackgroundTransparency = 0.05,
   BorderSizePixel = 0,
   Visible = false,
+  ZIndex = 10,
   Parent = gui,
 })
 ui('UICorner', { CornerRadius = UDim.new(0, 16), Parent = resultPanel })
@@ -132,6 +133,25 @@ resultBtn.Activated:Connect(function()
   if start then start:FireServer() end
   resultPanel.Visible = false
 end)
+
+-- First person locks the mouse to the screen centre, so the cursor cannot
+-- reach the button. Show the cursor while the result card is up.
+local resultUnlocked = false
+local function setResultUnlocked(on)
+  if resultUnlocked == on then return end
+  resultUnlocked = on
+  if on then
+    player.CameraMode = Enum.CameraMode.Classic
+    UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+    UserInputService.MouseIconEnabled = true
+  elseif player:GetAttribute('Setting_Camera') ~= 'Third Person' then
+    player.CameraMode = Enum.CameraMode.LockFirstPerson
+  else
+    player.CameraMode = Enum.CameraMode.Classic
+    UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+    UserInputService.MouseIconEnabled = true
+  end
+end
 
 local hint = ui('TextLabel', {
   Text = '', Font = FONT, TextScaled = true, TextWrapped = true,
@@ -288,6 +308,7 @@ RunService.Heartbeat:Connect(function(dt)
     local res = map:GetAttribute('LevelResult')
     if res == 'Win' or res == 'Lose' then
       resultPanel.Visible = true
+      setResultUnlocked(true)
       resultTitle.Text = map:GetAttribute('LevelResultText') or ''
       resultTitle.TextColor3 = (res == 'Win') and GREEN or RED
       local stars = map:GetAttribute('LevelStars') or 0
@@ -301,6 +322,7 @@ RunService.Heartbeat:Connect(function(dt)
       end
     else
       resultPanel.Visible = false
+      setResultUnlocked(false)
     end
   end
   local m = frontCustomer()

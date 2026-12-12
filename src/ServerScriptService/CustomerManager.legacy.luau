@@ -49,6 +49,11 @@ local function roundActive()
   return map:GetAttribute('RoundActive') == true
 end
 
+-- The menu asks the server to pause, so patience and spawning stop there too.
+local function paused()
+  return map:GetAttribute('Paused') == true
+end
+
 local function patienceTime()
   return levelNumber('LevelPatience', PATIENCE_BASE) + (map:GetAttribute('PatienceBonus') or 0)
 end
@@ -260,13 +265,13 @@ task.spawn(function()
   local nextSpawn = 0
   while true do
     task.wait(0.5)
-    if roundActive() then
-      if os.clock() >= nextSpawn and #queue < levelNumber('LevelMax', MAX_CUSTOMERS) then
-        spawnCustomer()
-        nextSpawn = os.clock() + levelNumber('LevelSpawn', SPAWN_INTERVAL)
-      end
-    else
+    if not roundActive() then
       nextSpawn = 0
+    elseif paused() then
+      nextSpawn += 0.5 -- hold the spawn clock while the menu is open
+    elseif os.clock() >= nextSpawn and #queue < levelNumber('LevelMax', MAX_CUSTOMERS) then
+      spawnCustomer()
+      nextSpawn = os.clock() + levelNumber('LevelSpawn', SPAWN_INTERVAL)
     end
   end
 end)
@@ -283,7 +288,7 @@ task.spawn(function()
         local idx = table.find(queue, c)
         if idx then table.remove(queue, idx) end
         reorder()
-      elseif c.arrived and not c.leaving then
+      elseif c.arrived and not c.leaving and not paused() then
         c.elapsed += dt
         local pct = math.max(0, 1 - c.elapsed / patienceTime())
         c.patience = pct

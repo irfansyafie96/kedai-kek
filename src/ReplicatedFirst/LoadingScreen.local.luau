@@ -703,6 +703,15 @@ player:GetAttributeChangedSignal('Setting_Camera'):Connect(function()
   applyCameraMode()
 end)
 
+-- Tell the server to pause the round while the menu is open.
+local function reportPause(value)
+  local remotes = ReplicatedStorage:FindFirstChild('BakeryRemotes')
+    or ReplicatedStorage:WaitForChild('BakeryRemotes', 10)
+  local ev = remotes and (remotes:FindFirstChild('SetPaused')
+    or remotes:WaitForChild('SetPaused', 5))
+  if ev then ev:FireServer(value) end
+end
+
 local function openMenu()
   menuFrame.Visible = true
   settingsModal.Visible = false
@@ -710,6 +719,7 @@ local function openMenu()
   setMovementEnabled(false)
   applyCameraMode()
   startMenuCamera()
+  task.spawn(reportPause, true)
 end
 
 local function closeMenu()
@@ -722,11 +732,13 @@ local function closeMenu()
 end
 
 player:GetAttributeChangedSignal('InMainMenu'):Connect(function()
-  if player:GetAttribute('InMainMenu') == true then
+  local paused = player:GetAttribute('InMainMenu') == true
+  if paused then
     openMenu()
   else
     closeMenu()
   end
+  task.spawn(reportPause, paused)
 end)
 
 local function requestStart()
@@ -801,6 +813,11 @@ local function refreshLevelCard()
   if sub then sub.Text = 'Level ' .. lvl .. ' · Serve ' .. goal .. ' cakes' end
 end
 refreshLevelCard()
+-- Keep the menu card in step when the server moves to the next level.
+if bakeryMap then
+  bakeryMap:GetAttributeChangedSignal('Level'):Connect(refreshLevelCard)
+  bakeryMap:GetAttributeChangedSignal('LevelGoal'):Connect(refreshLevelCard)
+end
 setProgress(0.38, 'Checking ingredients...')
 if not player.Character and not skipped then
   local deadline = os.clock() + 5

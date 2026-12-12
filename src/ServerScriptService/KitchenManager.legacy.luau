@@ -104,7 +104,11 @@ end
 task.spawn(function()
   while true do
     task.wait(0.2)
-    if oven:GetAttribute('IsOccupied') then
+    if map:GetAttribute('Paused') == true then
+      -- Menu open: keep the bake timer, the label and the stage frozen.
+      -- LevelManager shifts BakeStart forward when the menu closes, so the
+      -- oven continues from the same second.
+    elseif oven:GetAttribute('IsOccupied') then
       local elapsed = ovenElapsed()
       local stage = oven:GetAttribute('Stage')
       local bt = bakeTime()

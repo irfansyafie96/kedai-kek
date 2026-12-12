@@ -31,6 +31,70 @@ end
 -- A saved place must never start with a live round.
 map:SetAttribute('RoundActive', false)
 
+-- Pause gate ---------------------------------------------------------------
+-- The menu is a client-side overlay, so the client asks the server to pause.
+-- The round pauses only when every player has the menu open, so one player
+-- cannot freeze the shop for a co-op partner.
+local setPaused = remotes:FindFirstChild('SetPaused')
+if not setPaused then
+	setPaused = Instance.new('RemoteEvent')
+	setPaused.Name = 'SetPaused'
+	setPaused.Parent = remotes
+end
+
+map:SetAttribute('Paused', false)
+map:SetAttribute('PausedAt', 0)
+
+local pausedPlayers = {}
+
+local function applyPaused(value)
+	if map:GetAttribute('Paused') == value then return end
+	local now = workspace:GetServerTimeNow()
+	local stations = map:FindFirstChild('Stations')
+	local oven = stations and stations:FindFirstChild('Oven')
+	local body = oven and oven:FindFirstChild('Body')
+	if value then
+		map:SetAttribute('PausedAt', now)
+	else
+		-- Move the oven start time forward so the bake timer does not jump.
+		local pausedAt = map:GetAttribute('PausedAt') or 0
+		local pausedFor = now - pausedAt
+		local bakeStart = body and body:GetAttribute('BakeStart')
+		if typeof(bakeStart) == 'number' and bakeStart > 0 and pausedFor > 0 then
+			body:SetAttribute('BakeStart', bakeStart + pausedFor)
+		end
+		map:SetAttribute('PausedAt', 0)
+	end
+	map:SetAttribute('Paused', value)
+end
+
+local function refreshPause()
+	local playing = false
+	for _, p in ipairs(Players:GetPlayers()) do
+		if not pausedPlayers[p] then
+			playing = true
+			break
+		end
+	end
+	applyPaused(not playing)
+end
+
+setPaused.OnServerEvent:Connect(function(player, value)
+	if not player:IsDescendantOf(Players) then return end
+	pausedPlayers[player] = (value == true) or nil
+	refreshPause()
+end)
+
+Players.PlayerAdded:Connect(function(player)
+	pausedPlayers[player] = nil
+	refreshPause()
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	pausedPlayers[player] = nil
+	refreshPause()
+end)
+
 local function data(id)
 	return LEVELS[id] or LEVELS[FIRST_LEVEL]
 end
@@ -110,7 +174,9 @@ local function finishLevel(win)
 		set('LevelResult', 'Win')
 		set('LevelResultText', 'Level ' .. id .. ' complete!')
 		local nxt = data(id).next
-		if nxt then set('Level', nxt) end
+		-- Move the whole level data forward, so the menu card and the next
+		-- round read the new goal and patience, not the old ones.
+		if nxt then applyLevel(nxt) end
 	else
 		set('LevelStars', 0)
 		set('LevelResult', 'Lose')
