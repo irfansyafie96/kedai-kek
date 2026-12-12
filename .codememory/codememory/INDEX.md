@@ -10,3 +10,5 @@
 | `6` | PvZ-style Main Menu with Settings, How To Play, and live 3D shopfront camera after loading screen | Feature | Completed (V1) | `LoadingScreen`, `BakeryHud` | 2026-12-09 |
 | `7` | First-Person mouse-look camera mode with crosshair, Settings toggle, and M-key menu unlock | Feature | Completed (V1) | `LoadingScreen`, `BakeryHud` | 2026-12-09 |
 | `8` | Version control with Studio Script Sync + .rbxl backup on GitHub | Decision | Completed | `AGENTS.md`, `.gitignore` | 2026-12-12 |
+| `9` | Oven bake timer kept running when the M menu was open | Bug | Completed | `KitchenManager.legacy.luau`, `LevelManager.legacy.luau` | 2026-12-12 |
+| `10` | Next-level menu showed the old level values after a win | Bug | Completed | `LevelManager.legacy.luau`, `LoadingScreen.local.luau` | 2026-12-12 |
