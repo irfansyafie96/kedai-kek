@@ -28,6 +28,7 @@ end
 local gui = ui('ScreenGui', {
   Name = 'BakeryHud',
   ResetOnSpawn = false,
+  ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
   Enabled = (player:GetAttribute('InMainMenu') ~= true),
   Parent = playerGui,
 })
@@ -123,35 +124,26 @@ local resultBtn = ui('TextButton', {
   Name = 'Action', Text = 'NEXT LEVEL', Font = FONT, TextScaled = true,
   BackgroundColor3 = GREEN, TextColor3 = DARK,
   Size = UDim2.new(1, -64, 0, 46), Position = UDim2.new(0.5, 0, 0, 124),
-  AnchorPoint = Vector2.new(0.5, 0), Parent = resultPanel,
+  AnchorPoint = Vector2.new(0.5, 0), Modal = true, Parent = resultPanel,
 })
 ui('UICorner', { CornerRadius = UDim.new(0, 10), Parent = resultBtn })
 ui('UIStroke', { Color = GOLD, Thickness = 2, Parent = resultBtn })
+local function setResultVisible(visible)
+  if resultPanel.Visible == visible then return end
+  resultPanel.Visible = visible
+  if not visible
+    and player:GetAttribute('InMainMenu') ~= true
+    and player:GetAttribute('Setting_Camera') ~= 'Third Person' then
+    UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+  end
+end
+
 resultBtn.Activated:Connect(function()
   local remotes = ReplicatedStorage:FindFirstChild('BakeryRemotes')
   local start = remotes and remotes:FindFirstChild('StartRound')
   if start then start:FireServer() end
-  resultPanel.Visible = false
+  setResultVisible(false)
 end)
-
--- First person locks the mouse to the screen centre, so the cursor cannot
--- reach the button. Show the cursor while the result card is up.
-local resultUnlocked = false
-local function setResultUnlocked(on)
-  if resultUnlocked == on then return end
-  resultUnlocked = on
-  if on then
-    player.CameraMode = Enum.CameraMode.Classic
-    UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-    UserInputService.MouseIconEnabled = true
-  elseif player:GetAttribute('Setting_Camera') ~= 'Third Person' then
-    player.CameraMode = Enum.CameraMode.LockFirstPerson
-  else
-    player.CameraMode = Enum.CameraMode.Classic
-    UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-    UserInputService.MouseIconEnabled = true
-  end
-end
 
 local hint = ui('TextLabel', {
   Text = '', Font = FONT, TextScaled = true, TextWrapped = true,
@@ -307,8 +299,7 @@ RunService.Heartbeat:Connect(function(dt)
     goalLabel.Text = (map:GetAttribute('LevelServed') or 0) .. ' / ' .. (map:GetAttribute('LevelGoal') or 5) .. ' cakes'
     local res = map:GetAttribute('LevelResult')
     if res == 'Win' or res == 'Lose' then
-      resultPanel.Visible = true
-      setResultUnlocked(true)
+      setResultVisible(true)
       resultTitle.Text = map:GetAttribute('LevelResultText') or ''
       resultTitle.TextColor3 = (res == 'Win') and GREEN or RED
       local stars = map:GetAttribute('LevelStars') or 0
@@ -321,8 +312,7 @@ RunService.Heartbeat:Connect(function(dt)
         resultBtn.BackgroundColor3 = RED
       end
     else
-      resultPanel.Visible = false
-      setResultUnlocked(false)
+      setResultVisible(false)
     end
   end
   local m = frontCustomer()

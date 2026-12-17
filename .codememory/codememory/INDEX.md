@@ -12,3 +12,4 @@
 | `8` | Version control with Studio Script Sync + .rbxl backup on GitHub | Decision | Completed | `AGENTS.md`, `.gitignore` | 2026-12-12 |
 | `9` | Oven bake timer kept running when the M menu was open | Bug | Completed | `KitchenManager.legacy.luau`, `LevelManager.legacy.luau` | 2026-12-12 |
 | `10` | Next-level menu showed the old level values after a win | Bug | Completed | `LevelManager.legacy.luau`, `LoadingScreen.local.luau` | 2026-12-12 |
+| `11` | Cannot click NEXT LEVEL button in First Person after finishing a level | Bug | Completed | `BakeryHud.local.luau` | 2026-12-12 |
